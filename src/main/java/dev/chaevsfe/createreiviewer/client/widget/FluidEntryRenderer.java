@@ -22,17 +22,24 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import org.joml.Matrix3x2fStack;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public final class FluidEntryRenderer implements EntryRenderer<FluidStack> {
     private static final int OPAQUE = 0xFF000000;
+    private static final float ITEM_SIZE = 16.0f;
+    private static final float BOTTLE_SHARE = 0.75f;
 
     private final EntryRenderer<FluidStack> delegate;
+    private ItemStack splashBottle;
+    private ItemStack lingeringBottle;
 
     private FluidEntryRenderer(EntryRenderer<FluidStack> delegate) {
         this.delegate = delegate;
@@ -72,6 +79,35 @@ public final class FluidEntryRenderer implements EntryRenderer<FluidStack> {
         BlockPos pos = minecraft.player == null ? BlockPos.ZERO : minecraft.player.blockPosition();
         int tint = AllFluidConfigs.getTint(level, pos, fluidState.createLegacyBlock(), model, fluid, stack.getPatch()) | OPAQUE;
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, bounds.x, bounds.y, bounds.width, bounds.height, tint);
+        if (fluid == AllFluids.POTION) {
+            renderBottle(stack.getOrDefault(AllDataComponents.POTION_FLUID_BOTTLE_TYPE, BottleType.REGULAR), graphics, bounds);
+        }
+    }
+
+    private void renderBottle(BottleType type, GuiGraphics graphics, Rectangle bounds) {
+        if (type == BottleType.REGULAR) {
+            return;
+        }
+        float size = Math.min(ITEM_SIZE, Math.min(bounds.width, bounds.height) * BOTTLE_SHARE);
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(bounds.getMaxX() - size, bounds.getMaxY() - size);
+        pose.scale(size / ITEM_SIZE, size / ITEM_SIZE);
+        graphics.item(bottleOf(type), 0, 0);
+        pose.popMatrix();
+    }
+
+    private ItemStack bottleOf(BottleType type) {
+        if (type == BottleType.LINGERING) {
+            if (lingeringBottle == null) {
+                lingeringBottle = new ItemStack(Items.LINGERING_POTION);
+            }
+            return lingeringBottle;
+        }
+        if (splashBottle == null) {
+            splashBottle = new ItemStack(Items.SPLASH_POTION);
+        }
+        return splashBottle;
     }
 
     @Override
