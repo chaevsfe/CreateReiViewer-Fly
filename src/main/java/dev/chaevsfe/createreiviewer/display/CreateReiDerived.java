@@ -54,6 +54,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public final class CreateReiDerived {
     private static final int BUCKET = 81000;
@@ -126,7 +127,7 @@ public final class CreateReiDerived {
         );
     }
 
-    public List<CreateReiDisplay> encasedBlocks() {
+    public List<CreateReiDisplay> encasedBlocks(Predicate<RecipeHolder<?>> shown) {
         List<CreateReiDisplay> displays = new ArrayList<>();
         Set<List<Item>> seen = new HashSet<>();
         for (Block base : BuiltInRegistries.BLOCK) {
@@ -137,7 +138,7 @@ public final class CreateReiDerived {
                 if (target == Items.AIR || casing == Items.AIR || result == Items.AIR || result == target) {
                     continue;
                 }
-                if (seen.add(List.of(casing, target, result)) && !givenByRecipe(casing, target, result)) {
+                if (seen.add(List.of(casing, target, result)) && !givenByRecipe(shown, casing, target, result)) {
                     displays.add(CreateReiDisplays.encasing(encasingLocation(target, result), casing, target, result));
                 }
             }
@@ -150,13 +151,14 @@ public final class CreateReiDerived {
         return casing == null ? Items.AIR : casing.asItem();
     }
 
-    private boolean givenByRecipe(Item held, Item target, Item result) {
+    private boolean givenByRecipe(Predicate<RecipeHolder<?>> shown, Item held, Item target, Item result) {
         if (GameInstance.getServer() == null) {
             return false;
         }
         for (RecipeHolder<ManualApplicationRecipe> holder : recipeMap().byType(AllRecipeTypes.ITEM_APPLICATION)) {
             ManualApplicationRecipe recipe = holder.value();
-            if (recipe.ingredient().test(new ItemStack(held))
+            if (shown.test(holder)
+                && recipe.ingredient().test(new ItemStack(held))
                 && recipe.target().test(new ItemStack(target))
                 && recipe.results().stream().anyMatch(output -> output.create().is(result))) {
                 return true;
