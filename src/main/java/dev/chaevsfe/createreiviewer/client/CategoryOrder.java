@@ -6,7 +6,9 @@ import dev.chaevsfe.createreiviewer.client.category.CreateReiCategory;
 import dev.chaevsfe.createreiviewer.display.CreateReiCategories;
 import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
+import me.shedaniel.rei.api.common.plugins.PluginManager;
 import me.shedaniel.rei.plugin.common.BuiltinPlugin;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -14,18 +16,45 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.SequencedMap;
 import java.util.Set;
+import java.util.StringJoiner;
 
 final class CategoryOrder {
     private static final String CATEGORIES_FIELD = "categories";
     private static final String VANILLA_NAMESPACE = "minecraft";
     private static final String VANILLA_PATH = "plugins/";
 
+    private static volatile boolean pending;
     private static boolean warned;
 
     private CategoryOrder() {
     }
 
-    static void apply(CategoryRegistry registry) {
+    static void init() {
+        ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
+    }
+
+    static void onReloadStarted() {
+        pending = false;
+    }
+
+    static void onReloadEnded() {
+        pending = true;
+    }
+
+    private static void tick() {
+        if (!pending || PluginManager.areAnyReloading()) {
+            return;
+        }
+        pending = false;
+        apply(CategoryRegistry.getInstance());
+        try {
+            log(CategoryRegistry.getInstance());
+        } catch (RuntimeException exception) {
+            CreateReiViewer.LOGGER.warn("Could not read the REI category order", exception);
+        }
+    }
+
+    private static void apply(CategoryRegistry registry) {
         try {
             move(registry);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
@@ -101,5 +130,13 @@ final class CategoryOrder {
         Field field = registry.getClass().getDeclaredField(CATEGORIES_FIELD);
         field.setAccessible(true);
         return (SequencedMap<CategoryIdentifier<?>, Object>) field.get(registry);
+    }
+
+    private static void log(CategoryRegistry registry) {
+        StringJoiner order = new StringJoiner(", ");
+        for (CategoryRegistry.CategoryConfiguration<?> configuration : registry) {
+            order.add(configuration.getCategoryIdentifier().getIdentifier().toString());
+        }
+        CreateReiViewer.LOGGER.info("Category order: {}", order);
     }
 }
