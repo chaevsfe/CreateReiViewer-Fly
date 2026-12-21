@@ -199,6 +199,7 @@ public class CreateReiClientPlugin implements REIClientPlugin {
     public void postStage(PluginManager<REIClientPlugin> manager, ReloadStage stage) {
         if (stage == ReloadStage.END) {
             ResyncClient.onReloadEnded();
+            CategoryOrder.apply(CategoryRegistry.getInstance());
             try {
                 FlyPageGate.checkFlyCategories();
                 logCategoryOrder();
