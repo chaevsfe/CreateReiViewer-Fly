@@ -190,6 +190,11 @@ public class CreateReiCommonPlugin implements REICommonPlugin {
         for (CreateReiDisplay display : mysteries) {
             registry.add(display);
         }
+        List<CreateReiDisplay> encased = derived.encasedBlocks();
+        for (CreateReiDisplay display : encased) {
+            registry.add(display);
+        }
+        CreateReiViewer.LOGGER.info("Derived {} item applications from encased blocks", encased.size());
         List<CreateReiDisplay> transfers = derived.fluidTransfers();
         int derivedDraining = 0;
         for (CreateReiDisplay display : transfers) {
