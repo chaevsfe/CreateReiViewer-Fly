@@ -3,7 +3,10 @@ package dev.chaevsfe.createreiviewer.client;
 import dev.chaevsfe.createreiviewer.CreateReiViewer;
 import dev.chaevsfe.createreiviewer.api.CreateReiClientReport;
 import dev.chaevsfe.createreiviewer.client.category.CreateReiCategory;
+import dev.chaevsfe.createreiviewer.config.ViewerConfig;
 import dev.chaevsfe.createreiviewer.display.CreateReiCategories;
+import me.shedaniel.rei.api.client.config.ConfigManager;
+import me.shedaniel.rei.api.client.config.ConfigObject;
 import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
 import me.shedaniel.rei.api.common.plugins.PluginManager;
@@ -81,6 +84,46 @@ final class CategoryOrder {
         for (CategoryIdentifier<?> identifier : wanted) {
             categories.putLast(identifier, categories.get(identifier));
         }
+        migrate(current);
+    }
+
+    private static void migrate(List<CategoryIdentifier<?>> oldDefault) {
+        if (ViewerConfig.tabOrderMigrated()) {
+            return;
+        }
+        try {
+            clearUntouchedOrder(oldDefault);
+            ViewerConfig.setTabOrderMigrated();
+        } catch (RuntimeException | LinkageError exception) {
+            CreateReiViewer.LOGGER.warn("Could not check the tab order saved in REI's settings", exception);
+        }
+    }
+
+    private static void clearUntouchedOrder(List<CategoryIdentifier<?>> oldDefault) {
+        List<CategoryIdentifier<?>> saved = ConfigObject.getInstance().getCategoryOrdering();
+        if (saved.isEmpty()) {
+            return;
+        }
+        if (!isUntouched(saved, oldDefault)) {
+            CreateReiViewer.LOGGER.info("Kept the tab order saved in REI's settings");
+            return;
+        }
+        saved.clear();
+        ConfigManager.getInstance().saveConfig();
+        CreateReiViewer.LOGGER.info("Cleared the tab order saved in REI's settings, which was the old default order");
+    }
+
+    private static boolean isUntouched(List<CategoryIdentifier<?>> saved, List<CategoryIdentifier<?>> oldDefault) {
+        for (CategoryIdentifier<?> identifier : oldDefault) {
+            if (isReiPage(identifier) && !saved.contains(identifier)) {
+                return false;
+            }
+        }
+        List<CategoryIdentifier<?>> shared = new ArrayList<>(saved);
+        shared.retainAll(oldDefault);
+        List<CategoryIdentifier<?>> expected = new ArrayList<>(oldDefault);
+        expected.retainAll(saved);
+        return shared.equals(expected);
     }
 
     private static List<CategoryIdentifier<?>> wanted(List<CategoryIdentifier<?>> current, Set<CategoryIdentifier<?>> ours) {
@@ -108,6 +151,10 @@ final class CategoryOrder {
             others.add(BuiltinPlugin.TAG);
         }
         return others;
+    }
+
+    private static boolean isReiPage(CategoryIdentifier<?> identifier) {
+        return isVanilla(identifier) || identifier.equals(BuiltinPlugin.INFO) || identifier.equals(BuiltinPlugin.TAG);
     }
 
     private static boolean isVanilla(CategoryIdentifier<?> identifier) {
