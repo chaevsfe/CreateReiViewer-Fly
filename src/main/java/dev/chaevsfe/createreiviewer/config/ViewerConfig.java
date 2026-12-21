@@ -18,6 +18,7 @@ public final class ViewerConfig {
     public static final String FIX_SEQUENCED_ASSEMBLY_SYNC = "fixSequencedAssemblySync";
     public static final String RESYNC_AFTER_RELOAD = "resyncAfterReload";
     public static final String FIX_JEI_VANILLA_RECIPE_TAGS = "fixJeiVanillaRecipeTags";
+    public static final String TAB_ORDER_MIGRATED = "tabOrderMigrated";
     public static final String CONFIG_VERSION = "configVersion";
     private static final int CURRENT_VERSION = 2;
 
@@ -26,6 +27,7 @@ public final class ViewerConfig {
     private static boolean raisedOldSyncDefault;
     private static boolean resyncAfterReload = true;
     private static boolean fixJeiVanillaRecipeTags = true;
+    private static boolean tabOrderMigrated = true;
 
     private ViewerConfig() {
     }
@@ -58,6 +60,21 @@ public final class ViewerConfig {
         return raisedOldSyncDefault;
     }
 
+    public static synchronized boolean tabOrderMigrated() {
+        if (!loaded) {
+            load();
+        }
+        return tabOrderMigrated;
+    }
+
+    public static synchronized void setTabOrderMigrated() {
+        if (tabOrderMigrated()) {
+            return;
+        }
+        tabOrderMigrated = true;
+        write(path());
+    }
+
     public static Path path() {
         return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
     }
@@ -68,8 +85,10 @@ public final class ViewerConfig {
         raisedOldSyncDefault = false;
         resyncAfterReload = true;
         fixJeiVanillaRecipeTags = true;
+        tabOrderMigrated = true;
         Path file = path();
         if (!Files.isRegularFile(file)) {
+            tabOrderMigrated = false;
             write(file);
             return;
         }
@@ -102,6 +121,8 @@ public final class ViewerConfig {
             } else {
                 fixJeiVanillaRecipeTags = jeiTags.getAsBoolean();
             }
+            JsonElement migrated = object.get(TAB_ORDER_MIGRATED);
+            tabOrderMigrated = migrated != null && migrated.getAsBoolean();
             if (!complete) {
                 write(file);
             }
@@ -116,6 +137,7 @@ public final class ViewerConfig {
         object.addProperty(FIX_SEQUENCED_ASSEMBLY_SYNC, fixSequencedAssemblySync);
         object.addProperty(RESYNC_AFTER_RELOAD, resyncAfterReload);
         object.addProperty(FIX_JEI_VANILLA_RECIPE_TAGS, fixJeiVanillaRecipeTags);
+        object.addProperty(TAB_ORDER_MIGRATED, tabOrderMigrated);
         try {
             Files.createDirectories(file.getParent());
             try (Writer writer = Files.newBufferedWriter(file)) {
