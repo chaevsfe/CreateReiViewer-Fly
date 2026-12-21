@@ -171,7 +171,7 @@ public class CreateReiCommonPlugin implements REICommonPlugin {
         for (CreateReiDisplay display : mysteries) {
             registry.add(display);
         }
-        List<CreateReiDisplay> encased = derived.encasedBlocks();
+        List<CreateReiDisplay> encased = derived.encasedBlocks(CreateReiCommonPlugin::standalone);
         for (CreateReiDisplay display : encased) {
             registry.add(display);
         }
