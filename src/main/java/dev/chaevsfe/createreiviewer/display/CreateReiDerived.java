@@ -3,11 +3,14 @@ package dev.chaevsfe.createreiviewer.display;
 import com.zurrtum.create.AllItemTags;
 import com.zurrtum.create.AllItems;
 import com.zurrtum.create.AllRecipeTypes;
+import com.zurrtum.create.content.decoration.encasing.EncasedBlock;
+import com.zurrtum.create.content.decoration.encasing.EncasingRegistry;
 import com.zurrtum.create.content.fluids.potion.PotionFluidHandler;
 import com.zurrtum.create.content.fluids.transfer.EmptyingRecipe;
 import com.zurrtum.create.content.fluids.transfer.FillingRecipe;
 import com.zurrtum.create.content.fluids.transfer.GenericItemFilling;
 import com.zurrtum.create.content.kinetics.deployer.DeployerApplicationRecipe;
+import com.zurrtum.create.content.kinetics.deployer.ManualApplicationRecipe;
 import com.zurrtum.create.content.equipment.sandPaper.SandPaperPolishingRecipe;
 import com.zurrtum.create.content.processing.recipe.ProcessingOutput;
 import com.zurrtum.create.foundation.fluid.FluidHelper;
@@ -42,9 +45,11 @@ import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.util.context.ContextMap;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -119,6 +124,51 @@ public final class CreateReiDerived {
             CreateReiDisplays.mysteryConversion("to_blaze_burner", AllItems.EMPTY_BLAZE_BURNER, AllItems.BLAZE_BURNER),
             CreateReiDisplays.mysteryConversion("to_haunted_bell", AllItems.PECULIAR_BELL, AllItems.HAUNTED_BELL)
         );
+    }
+
+    public List<CreateReiDisplay> encasedBlocks() {
+        List<CreateReiDisplay> displays = new ArrayList<>();
+        Set<List<Item>> seen = new HashSet<>();
+        for (Block base : BuiltInRegistries.BLOCK) {
+            Item target = base.asItem();
+            for (Block encased : EncasingRegistry.getVariants(base)) {
+                Item casing = casingOf(encased);
+                Item result = encased.asItem();
+                if (target == Items.AIR || casing == Items.AIR || result == Items.AIR || result == target) {
+                    continue;
+                }
+                if (seen.add(List.of(casing, target, result)) && !givenByRecipe(casing, target, result)) {
+                    displays.add(CreateReiDisplays.encasing(encasingLocation(target, result), casing, target, result));
+                }
+            }
+        }
+        return displays;
+    }
+
+    private static Item casingOf(Block encased) {
+        Block casing = encased instanceof EncasedBlock variant ? variant.getCasing() : null;
+        return casing == null ? Items.AIR : casing.asItem();
+    }
+
+    private boolean givenByRecipe(Item held, Item target, Item result) {
+        if (GameInstance.getServer() == null) {
+            return false;
+        }
+        for (RecipeHolder<ManualApplicationRecipe> holder : recipeMap().byType(AllRecipeTypes.ITEM_APPLICATION)) {
+            ManualApplicationRecipe recipe = holder.value();
+            if (recipe.ingredient().test(new ItemStack(held))
+                && recipe.target().test(new ItemStack(target))
+                && recipe.results().stream().anyMatch(output -> output.create().is(result))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Identifier encasingLocation(Item target, Item result) {
+        Identifier targetId = BuiltInRegistries.ITEM.getKey(target);
+        Identifier resultId = BuiltInRegistries.ITEM.getKey(result);
+        return resultId.withPath("encasing/" + targetId.getNamespace() + "_" + targetId.getPath() + "_to_" + resultId.getPath());
     }
 
     public List<CreateReiDisplay> fluidTransfers() {
