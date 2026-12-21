@@ -29,6 +29,7 @@ public class CreateReiViewerClient implements ClientModInitializer {
     public void onInitializeClient() {
         CreateReiSerializers.register("client startup");
         ResyncClient.init();
+        CategoryOrder.init();
         ClientPlayConnectionEvents.INIT.register((handler, client) -> CreateReiSerializers.register("connection setup"));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             ticksSinceJoin = 0;

@@ -49,7 +49,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.StringJoiner;
 
 public class CreateReiClientPlugin implements REIClientPlugin {
     @Override
@@ -196,24 +195,20 @@ public class CreateReiClientPlugin implements REIClientPlugin {
     }
 
     @Override
+    public void preStage(PluginManager<REIClientPlugin> manager, ReloadStage stage) {
+        CategoryOrder.onReloadStarted();
+    }
+
+    @Override
     public void postStage(PluginManager<REIClientPlugin> manager, ReloadStage stage) {
         if (stage == ReloadStage.END) {
             ResyncClient.onReloadEnded();
-            CategoryOrder.apply(CategoryRegistry.getInstance());
+            CategoryOrder.onReloadEnded();
             try {
                 FlyPageGate.checkFlyCategories();
-                logCategoryOrder();
             } catch (RuntimeException exception) {
-                CreateReiViewer.LOGGER.warn("Could not read the REI category order", exception);
+                CreateReiViewer.LOGGER.warn("Could not check Create Fly's REI categories", exception);
             }
         }
-    }
-
-    private static void logCategoryOrder() {
-        StringJoiner order = new StringJoiner(", ");
-        for (CategoryRegistry.CategoryConfiguration<?> configuration : CategoryRegistry.getInstance()) {
-            order.add(configuration.getCategoryIdentifier().getIdentifier().toString());
-        }
-        CreateReiViewer.LOGGER.info("Category order: {}", order);
     }
 }
