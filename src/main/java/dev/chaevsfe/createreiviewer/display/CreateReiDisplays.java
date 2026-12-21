@@ -251,6 +251,20 @@ public final class CreateReiDisplays {
         );
     }
 
+    public static CreateReiDisplay encasing(Identifier location, net.minecraft.world.item.Item casing, net.minecraft.world.item.Item target, net.minecraft.world.item.Item result) {
+        return new CreateReiDisplay(
+            identifierOf(CreateReiCategories.ITEM_APPLICATION),
+            List.of(CreateReiEntries.item(casing), CreateReiEntries.item(target)),
+            List.of(),
+            List.of(CreateReiEntries.item(result)),
+            List.of(1.0f),
+            0,
+            CreateReiDisplay.HEAT_NONE,
+            KEEP_HELD_ITEM,
+            Optional.of(location)
+        );
+    }
+
     public static CreateReiDisplay blockCutting(Identifier location, Ingredient input, List<List<ItemStackTemplate>> buckets) {
         List<EntryIngredient> outputs = new ArrayList<>(buckets.size());
         List<Float> chances = new ArrayList<>(buckets.size());
