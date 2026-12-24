@@ -4,6 +4,7 @@ import com.zurrtum.create.AllItems;
 import com.zurrtum.create.client.foundation.gui.AllGuiTextures;
 import com.zurrtum.create.client.foundation.gui.render.SpoutRenderState;
 import dev.architectury.fluid.FluidStack;
+import dev.chaevsfe.createreiviewer.client.render.SpoutPictures;
 import dev.chaevsfe.createreiviewer.client.widget.Panel;
 import dev.chaevsfe.createreiviewer.client.widget.TwoItemRenderer;
 import dev.chaevsfe.createreiviewer.display.CreateReiCategories;
@@ -12,13 +13,7 @@ import me.shedaniel.rei.api.client.gui.Renderer;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
 import net.minecraft.world.item.Items;
 
-import java.util.concurrent.atomic.AtomicInteger;
-
 public class SpoutFillingCategory extends CreateReiCategory<CreateReiDisplay> {
-    private static final int SPOUT_VARIANTS = 3;
-
-    private final AtomicInteger spoutId = new AtomicInteger();
-
     public SpoutFillingCategory() {
         super("create.recipe.spout_filling");
     }
@@ -45,8 +40,7 @@ public class SpoutFillingCategory extends CreateReiCategory<CreateReiDisplay> {
 
         FluidStack fluid = DrainingCategory.firstFluid(display.inputs().get(1));
         if (fluid != null) {
-            int variant = spoutId.getAndUpdate(id -> (id + 1) % SPOUT_VARIANTS);
-            panel.pip(75, 1, (pose, x, y) -> new SpoutRenderState(variant, pose, fluid.getFluid(), fluid.getPatch(), x, y, 0));
+            panel.pip(75, 1, (pose, x, y) -> new SpoutRenderState(SpoutPictures.nextId(), pose, fluid.getFluid(), fluid.getPatch(), x, y, 0));
         }
         panel.slot(27, 51, display.inputs().get(0));
         panel.slot(27, 32, display.inputs().get(1));
