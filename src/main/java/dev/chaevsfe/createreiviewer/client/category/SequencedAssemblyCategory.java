@@ -10,6 +10,7 @@ import com.zurrtum.create.client.foundation.gui.render.SpoutRenderState;
 import dev.architectury.fluid.FluidStack;
 import dev.chaevsfe.createreiviewer.CreateReiViewer;
 import dev.chaevsfe.createreiviewer.client.registry.ViewerClientPlugins;
+import dev.chaevsfe.createreiviewer.client.render.SpoutPictures;
 import dev.chaevsfe.createreiviewer.client.widget.CreateReiWidgets;
 import dev.chaevsfe.createreiviewer.client.widget.OneItemRenderer;
 import dev.chaevsfe.createreiviewer.client.widget.Panel;
@@ -29,7 +30,6 @@ import net.minecraft.resources.Identifier;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicInteger;
 
 public class SequencedAssemblyCategory extends CreateReiCategory<CreateReiSequenceDisplay> {
     private static final String[] ROMANS = {"I", "II", "III", "IV", "V", "VI", "-"};
@@ -38,10 +38,7 @@ public class SequencedAssemblyCategory extends CreateReiCategory<CreateReiSequen
     private static final float DEPLOYER_SCALE = 0.75641024f;
     private static final float SPOUT_SCALE = 0.76086956f;
     private static final float SAW_SCALE = 0.57575756f;
-    private static final int SPOUT_IDS = 12;
     private static final String CREATE = "create";
-
-    private final AtomicInteger spoutId = new AtomicInteger();
 
     public SequencedAssemblyCategory() {
         super("create.recipe.sequenced_assembly");
@@ -142,9 +139,8 @@ public class SequencedAssemblyCategory extends CreateReiCategory<CreateReiSequen
             if (fluid == null) {
                 return;
             }
-            int id = nextSpoutId();
             panel.pipScaled(x, 15, SPOUT_SCALE,
-                (pose, px, py) -> new SpoutRenderState(id, pose, fluid.getFluid(), fluid.getPatch(), px - 2, py + 24, index));
+                (pose, px, py) -> new SpoutRenderState(SpoutPictures.nextId(), pose, fluid.getFluid(), fluid.getPatch(), px - 2, py + 24, index));
             return;
         }
         ViewerClientPlugins.AssemblyStep step = ViewerClientPlugins.assemblySteps().get(type);
@@ -156,14 +152,5 @@ public class SequencedAssemblyCategory extends CreateReiCategory<CreateReiSequen
         } catch (RuntimeException | LinkageError exception) {
             CreateReiViewer.LOGGER.warn("{} could not draw sequenced assembly step {}", step.owner(), type, exception);
         }
-    }
-
-    private int nextSpoutId() {
-        int id = spoutId.getAndIncrement();
-        if (id >= SPOUT_IDS) {
-            spoutId.set(1);
-            return 0;
-        }
-        return id;
     }
 }
